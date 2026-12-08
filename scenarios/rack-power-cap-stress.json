@@ -1,0 +1,274 @@
+{
+  "scenarioId": "rack-power-cap-stress-burst-cooling-2026-12-09-v2",
+  "title": "压力运行：突发负载 + 冷却能力下降（42 轮）",
+  "description": "总电气预算 10000 W、5% 安全余量，电气可分配池 9500 W；机柜冷却预算基线 9500 W。r5 GPU 单轮突发 7050 W 被防抖；r7 边缘单轮突发被防抖；r9-r12 持续高负载经两轮确认后平滑再分配；r13 机柜冷却预算降至 3600 W，关键核心保持 2800 W（节点冷却限 3200 W，贴近冷却上限），GPU/边缘按硬池即时收缩；r14 再次突发不改变输出；r18 冷却预算进一步降至 3200 W；r23 冷却恢复并按爬坡回升；r31-r33 负载回落并确认；r34-r42 稳定。所有功率单位 W。",
+  "unit": "W",
+  "controller": {
+    "totalBudgetW": 10000,
+    "safetyMarginRatio": 0.05,
+    "roundingW": 1,
+    "coolingCapacityW": 9500,
+    "criticalGuaranteeRatio": 0.8,
+    "smoothing": {
+      "ewmaAlpha": 0.5,
+      "confirmRounds": 2,
+      "deadbandRatio": 0.02,
+      "deadbandW": 0,
+      "burstJumpRatio": 0.25,
+      "burstMinDeltaW": 50,
+      "maxRampUpRatio": 0.3,
+      "maxRampDownRatio": 0.35
+    }
+  },
+  "sla": {
+    "minCriticalThroughputRatio": 0.8,
+    "maxCriticalDeadlineMissRatio": 0,
+    "oscillationWindowRounds": 5,
+    "maxReversalsInWindow": 2
+  },
+  "nodes": [
+    {
+      "id": "core-db",
+      "label": "关键数据库核心",
+      "kind": "server",
+      "priority": 1000,
+      "critical": true,
+      "coolingZone": "zone-core",
+      "coolingLimitW": 3200,
+      "ratedPowerW": 3600,
+      "taskStatus": "running"
+    },
+    {
+      "id": "gpu-train",
+      "label": "GPU 训练池",
+      "kind": "accelerator",
+      "priority": 80,
+      "coolingZone": "zone-gpu",
+      "coolingLimitW": 7000,
+      "ratedPowerW": 7500,
+      "taskStatus": "running"
+    },
+    {
+      "id": "edge-batch",
+      "label": "边缘批处理节点",
+      "kind": "server",
+      "priority": 30,
+      "coolingZone": "zone-edge",
+      "coolingLimitW": 2500,
+      "ratedPowerW": 2800,
+      "taskStatus": "running"
+    }
+  ],
+  "rounds": [
+    { "at": 1, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2780 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3480 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1190 }
+    ] },
+    { "at": 2, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2790 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3500 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+    ] },
+    { "at": 3, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3490 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1185 }
+    ] },
+    { "at": 4, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2795 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3505 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1195 }
+    ] },
+    { "at": 5, "note": "GPU 单次突发：7050 W，超过 25% 突发阈值且未连续确认", "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2790 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 7050, "measuredPowerW": 7000 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1195 }
+    ] },
+    { "at": 6, "note": "GPU 突发结束并回到基线", "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3490 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+    ] },
+    { "at": 7, "note": "边缘节点单次突发：2300 W，被防抖忽略", "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2795 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3495 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 2300, "measuredPowerW": 2250 }
+    ] },
+    { "at": 8, "note": "边缘突发结束", "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3500 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1190 }
+    ] },
+    { "at": 9, "note": "持续高负载第 1 轮：GPU 5600、边缘 1800，仅挂起确认", "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2795 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 5580 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 1790 }
+    ] },
+    { "at": 10, "note": "高负载第 2 轮确认，目标重分配并开始平滑爬坡", "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 5600 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 1800 }
+    ] },
+    { "at": 11, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2795 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 5590 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 1795 }
+    ] },
+    { "at": 12, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 5600 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 1800 }
+    ] },
+    { "at": 13, "note": "机柜冷却能力下降：总冷却预算 9500→3600 W；关键核心 2800 W 贴近 3200 W 节点冷却上限", "coolingCapacityW": 3600, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 3180 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 5580 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 1790 }
+    ] },
+    { "at": 14, "note": "冷却降额期间 GPU 再次突发 7050 W，硬池与防抖共同保持输出稳定", "coolingCapacityW": 3600, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 3190 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 7050, "measuredPowerW": 7000 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 1800 }
+    ] },
+    { "at": 15, "coolingCapacityW": 3600, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 3180 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 810 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 0 }
+    ] },
+    { "at": 16, "coolingCapacityW": 3600, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 3170 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 800 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 0 }
+    ] },
+    { "at": 17, "coolingCapacityW": 3600, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 3185 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 790 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 0 }
+    ] },
+    { "at": 18, "note": "冷却能力进一步下降：3600→3200 W，等于关键核心节点冷却上限", "coolingCapacityW": 3200, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 3190 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 800 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 0 }
+    ] },
+    { "at": 19, "coolingCapacityW": 3200, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 3180 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 400 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 0 }
+    ] },
+    { "at": 20, "coolingCapacityW": 3200, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 3175 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 395 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 0 }
+    ] },
+    { "at": 21, "coolingCapacityW": 3200, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 3185 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 405 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 0 }
+    ] },
+    { "at": 22, "coolingCapacityW": 3200, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 3180 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 400 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 0 }
+    ] },
+    { "at": 23, "note": "冷却预算恢复到 9500 W；高负载仍在，分配按爬坡单调恢复", "coolingCapacityW": 9500, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2790 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 2050 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 260 }
+    ] },
+    { "at": 24, "coolingCapacityW": 9500, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 3700 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 530 }
+    ] },
+    { "at": 25, "coolingCapacityW": 9500, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2795 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 5400 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 800 }
+    ] },
+    { "at": 26, "coolingCapacityW": 9500, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 5590 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 895 }
+    ] },
+    { "at": 27, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2790 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 5600 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 1790 }
+    ] },
+    { "at": 28, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 5595 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 1800 }
+    ] },
+    { "at": 29, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2795 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 5600 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 1795 }
+    ] },
+    { "at": 30, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 5590 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1800, "measuredPowerW": 1800 }
+    ] },
+    { "at": 31, "note": "负载开始回落第 1 轮，下降方向待确认，输出保持", "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2790 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3490 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1190 }
+    ] },
+    { "at": 32, "note": "回落第 2 轮确认，目标回到基线并平滑下调/上调", "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3500 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+    ] },
+    { "at": 33, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2795 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3495 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1195 }
+    ] },
+    { "at": 34, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3500 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+    ] },
+    { "at": 35, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2790 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3490 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1190 }
+    ] },
+    { "at": 36, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3500 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+    ] },
+    { "at": 37, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2795 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3495 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1195 }
+    ] },
+    { "at": 38, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3505 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+    ] },
+    { "at": 39, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2790 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3490 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1190 }
+    ] },
+    { "at": 40, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3500 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+    ] },
+    { "at": 41, "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2795 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3495 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1195 }
+    ] },
+    { "at": 42, "note": "压力结束并稳定在基线：2800/3500/1200 W", "nodes": [
+      { "id": "core-db", "taskStatus": "running", "requestedPowerW": 2800, "measuredPowerW": 2800 },
+      { "id": "gpu-train", "taskStatus": "running", "requestedPowerW": 3500, "measuredPowerW": 3500 },
+      { "id": "edge-batch", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+    ] }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "name": "power-cap-budget-controller",
+  "version": "1.0.0",
+  "description": "Rack power-cap dynamic allocation between servers and accelerators: per-round caps from total budget, node demand, priority, cooling limits and task status, with safety margin and oscillation control (Node.js 24.16.0, zero dependencies).",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "power-cap-controller": "src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node src/cli.js demo --format text",
+    "demo:json": "node src/cli.js demo --format json",
+    "acceptance": "node src/cli.js acceptance",
+    "acceptance:json": "node src/cli.js acceptance --format json",
+    "start": "node src/cli.js demo"
+  },
+  "engines": {
+    "node": ">=24.16.0"
+  },
+  "keywords": [
+    "power-cap",
+    "rack",
+    "datacenter",
+    "cooling",
+    "priority-allocation",
+    "node-test"
+  ],
+  "private": true,
+  "license": "MIT"
+}

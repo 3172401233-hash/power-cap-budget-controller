@@ -1,0 +1,282 @@
+{
+  "scenarioId": "rack-power-cap-narrative-2026-12-07",
+  "title": "机柜功率封顶：服务器与加速器动态分配演练",
+  "description": "总预算 8000 W、安全余量 5%（400 W），可分配池 7600 W。r4 为 GPU 单次突发（应被防抖忽略）；r6-r9 为持续高需求引发双/三节点争抢（低优先级边缘服务器被逐步削减）；r10-r14 GPU 冷却 zone-b 故障降额至 25%（6000 W→1500 W，硬钳位立即生效并释放预算）；r15-r20 冷却恢复且负载回落，分配按爬坡速率回到基线。所有功率字段单位均为 W。",
+  "unit": "W",
+  "controller": {
+    "totalBudgetW": 8000,
+    "safetyMarginRatio": 0.05,
+    "roundingW": 1,
+    "smoothing": {
+      "ewmaAlpha": 0.5,
+      "confirmRounds": 2,
+      "deadbandRatio": 0.02,
+      "burstJumpRatio": 0.25,
+      "burstMinDeltaW": 50,
+      "maxRampUpRatio": 0.25,
+      "maxRampDownRatio": 0.5
+    }
+  },
+  "nodes": [
+    {
+      "id": "server-core",
+      "label": "核心服务器（关键业务）",
+      "kind": "server",
+      "priority": 100,
+      "critical": true,
+      "coolingZone": "zone-a",
+      "coolingLimitW": 4000,
+      "ratedPowerW": 4200,
+      "taskStatus": "running"
+    },
+    {
+      "id": "accel-gpu",
+      "label": "GPU 加速器集群",
+      "kind": "accelerator",
+      "priority": 70,
+      "coolingZone": "zone-b",
+      "coolingLimitW": 6000,
+      "ratedPowerW": 6500,
+      "taskStatus": "running"
+    },
+    {
+      "id": "server-edge",
+      "label": "边缘服务器",
+      "kind": "server",
+      "priority": 40,
+      "coolingZone": "zone-a",
+      "coolingLimitW": 2000,
+      "ratedPowerW": 2200,
+      "taskStatus": "running"
+    }
+  ],
+  "rounds": [
+    {
+      "at": 1,
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2580 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 3200, "measuredPowerW": 3180 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1190 }
+      ]
+    },
+    {
+      "at": 2,
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2590 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 3200, "measuredPowerW": 3200 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+      ]
+    },
+    {
+      "at": 3,
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2600 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 3200, "measuredPowerW": 3190 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1180 }
+      ]
+    },
+    {
+      "at": 4,
+      "note": "GPU 单次突发：仅本轮功率冲高，下一轮立即回落",
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2590 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 5600, "measuredPowerW": 5520 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+      ]
+    },
+    {
+      "at": 5,
+      "note": "突发结束，GPU 回到基线",
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2600 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 3200, "measuredPowerW": 3210 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1190 }
+      ]
+    },
+    {
+      "at": 6,
+      "note": "GPU 持续高负载开始（第 1 轮确认）",
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2600 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 5200, "measuredPowerW": 5150 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+      ]
+    },
+    {
+      "at": 7,
+      "note": "高需求第 2 轮确认，预算争抢开始：核心优先满足，GPU 受池限制，边缘被逐步下调",
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2610 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 5200, "measuredPowerW": 5180 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1195 }
+      ]
+    },
+    {
+      "at": 8,
+      "note": "争抢持续，爬坡与预算安全修复收敛",
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2600 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 5200, "measuredPowerW": 5200 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+      ]
+    },
+    {
+      "at": 9,
+      "note": "争抢稳态：核心 2600 W 全额，GPU 封顶 5000 W（需求 5200 未满足），边缘 0 W",
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2590 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 5200, "measuredPowerW": 5190 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+      ]
+    },
+    {
+      "at": 10,
+      "note": "冷却故障：zone-b 失效，GPU 冷却上限 6000 W 降额 25% 至 1500 W，本轮立即硬钳位；实测仍高触发超限告警",
+      "cooling": {
+        "zones": {
+          "zone-b": { "status": "failed", "derateRatio": 0.25 }
+        }
+      },
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2600 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 5200, "measuredPowerW": 4700 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+      ]
+    },
+    {
+      "at": 11,
+      "note": "故障持续：GPU 已节流到冷却限内；释放的预算让边缘按爬坡回升",
+      "cooling": {
+        "zones": {
+          "zone-b": { "status": "failed", "derateRatio": 0.25 }
+        }
+      },
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2600 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 5200, "measuredPowerW": 1490 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 600 }
+      ]
+    },
+    {
+      "at": 12,
+      "cooling": {
+        "zones": {
+          "zone-b": { "status": "failed", "derateRatio": 0.25 }
+        }
+      },
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2600 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 5200, "measuredPowerW": 1500 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 900 }
+      ]
+    },
+    {
+      "at": 13,
+      "cooling": {
+        "zones": {
+          "zone-b": { "status": "failed", "derateRatio": 0.25 }
+        }
+      },
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2595 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 5200, "measuredPowerW": 1480 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1190 }
+      ]
+    },
+    {
+      "at": 14,
+      "note": "故障持续稳态：GPU=1500 W，边缘回升到 1200 W",
+      "cooling": {
+        "zones": {
+          "zone-b": { "status": "failed", "derateRatio": 0.25 }
+        }
+      },
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2600 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 5200, "measuredPowerW": 1500 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+      ]
+    },
+    {
+      "at": 15,
+      "note": "冷却恢复（上限回到 6000 W），同时 GPU 负载开始回落（下降也需 2 轮确认）",
+      "cooling": {
+        "zones": {
+          "zone-b": { "status": "ok" }
+        }
+      },
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2600 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 3200, "measuredPowerW": 3180 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1190 }
+      ]
+    },
+    {
+      "at": 16,
+      "note": "GPU 回落经第 2 轮确认，目标回到基线；分配按爬坡回升",
+      "cooling": {
+        "zones": {
+          "zone-b": { "status": "ok" }
+        }
+      },
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2600 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 3200, "measuredPowerW": 3200 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+      ]
+    },
+    {
+      "at": 17,
+      "cooling": {
+        "zones": {
+          "zone-b": { "status": "ok" }
+        }
+      },
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2590 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 3200, "measuredPowerW": 3190 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+      ]
+    },
+    {
+      "at": 18,
+      "cooling": {
+        "zones": {
+          "zone-b": { "status": "ok" }
+        }
+      },
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2600 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 3200, "measuredPowerW": 3200 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1195 }
+      ]
+    },
+    {
+      "at": 19,
+      "cooling": {
+        "zones": {
+          "zone-b": { "status": "ok" }
+        }
+      },
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2600 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 3200, "measuredPowerW": 3185 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+      ]
+    },
+    {
+      "at": 20,
+      "note": "恢复完成：分配回到基线 2600/3200/1200 W，全程满足预算与冷却硬约束",
+      "cooling": {
+        "zones": {
+          "zone-b": { "status": "ok" }
+        }
+      },
+      "nodes": [
+        { "id": "server-core", "taskStatus": "running", "requestedPowerW": 2600, "measuredPowerW": 2595 },
+        { "id": "accel-gpu", "taskStatus": "running", "requestedPowerW": 3200, "measuredPowerW": 3200 },
+        { "id": "server-edge", "taskStatus": "running", "requestedPowerW": 1200, "measuredPowerW": 1200 }
+      ]
+    }
+  ]
+}
